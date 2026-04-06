@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetPlace - Experiência Ultra Cativante</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74', 400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c' }
+                    },
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    keyframes: {
+                        wiggle: { '0%, 100%': { transform: 'rotate(-10deg)' }, '50%': { transform: 'rotate(10deg)' } },
+                        float: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-15px)' } },
+                        sleep: { '0%, 100%': { transform: 'scale(1)', opacity: 0.8 }, '50%': { transform: 'scale(1.1)', opacity: 1 } }
+                    },
+                    animation: {
+                        'cartoon-wiggle': 'wiggle 1s ease-in-out infinite',
+                        'cartoon-float': 'float 2s ease-in-out infinite',
+                        'cartoon-sleep': 'sleep 3s ease-in-out infinite',
+                        'cartoon-spin': 'spin 3s linear infinite',
+                        'cartoon-bounce': 'bounce 1s infinite'
+                    }
+                }
+            }
+        }
+    </script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-brand-50 min-h-screen text-slate-800 antialiased overflow-x-hidden selection:bg-brand-500 selection:text-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const PHONE_NUMBER = "5527974008348";
+
+        /* ========== COMPONENTES DE UI & UTILES ========== */
+
+        function Toast({ message, isVisible }) {
+            if (!isVisible) return null;
+            return (
+                <div className="fixed bottom-6 right-6 bg-emerald-500 text-white px-6 py-4 rounded-full shadow-[0_10px_25px_rgba(16,185,129,0.3)] flex items-center gap-3 z-[100] animate-[slide-up_0.3s_ease-out]">
+                    <span className="text-xl">🐾</span>
+                    <span className="font-extrabold text-sm tracking-wide">{message}</span>
+                </div>
+            );
+        }
+
+        /* ------------------ MODAL DE AGENDAMENTO (C/ ENCODEURI) ------------------ */
+        function BookingModal({ isOpen, onClose }) {
+            const [ownerName, setOwnerName] = useState('');
+            const [petName, setPetName] = useState('');
+            const [bookDate, setBookDate] = useState('');
+            const [bookTime, setBookTime] = useState('');
+
+            if (!isOpen) return null;
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if(ownerName.trim().length < 3 || !bookDate || !bookTime) return alert("Preencha nome, data e hora.");
+
+                const horario = new Date().toLocaleString('pt-BR');
+                const idRef = Math.floor(80000 + Math.random() * 19000);
+
+                const baseText = `✂️ *NOVO AGENDAMENTO DE BANHO/TOSA* (Ref: #${idRef})\n` +
+                                `🕒 *Pedido feito em:* ${horario}\n\n` +
+                                `👤 *Nome do Dono:* ${ownerName.toUpperCase()}\n` +
+                                `🐶 *Nome do Pet:* ${petName ? petName : 'Não informado'}\n\n` +
+                                `📅 *PARA QUANDO?*\n- Dia: ${bookDate.split('-').reverse().join('/')}\n- Hora: ${bookTime}\n\n` +
+                                `_Olá! Quero confirmar a disponibilidade deste horário, por favor._`;
+
+                window.open(`https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(baseText)}`, "_blank");
+                onClose();
+            };
+
+            return (
+                <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 z-[95] animate-[fade-in_0.2s_ease-out]">
+                    <div className="bg-white rounded-3xl w-full max-w-lg p-8 relative shadow-2xl animate-[scale-up_0.2s_ease-out]">
+                        <button onClick={onClose} className="absolute right-6 top-6 text-slate-400 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-full w-8 h-8 flex justify-center items-center font-bold">✕</button>
+                        <div className="mb-6 flex items-center gap-4">
+                            <div className="w-16 h-16 bg-brand-100 text-brand-600 rounded-2xl flex items-center justify-center text-3xl">🛁</div>
+                            <div>
+                                <h2 className="text-2xl font-extrabold text-slate-900">Agendar Banho & Tosa</h2>
+                                <p className="text-slate-500 text-sm">Reserva inteligente pelo Whatsapp.</p>
+                            </div>
+                        </div>
+                        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-1">Seu Nome (Obrigatório)*</label>
+                                <input type="text" value={ownerName} onChange={(e)=>setOwnerName(e.target.value)} required placeholder="Ex: Ana Souza" className="w-full bg-slate-50 border-2 border-slate-200 focus:border-brand-500 outline-none px-4 py-3 rounded-xl font-bold text-slate-800 transition-colors" />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-1">Nome do Pet</label>
+                                <input type="text" value={petName} onChange={(e)=>setPetName(e.target.value)} placeholder="Ex: Bob" className="w-full bg-slate-50 border-2 border-slate-200 focus:border-brand-500 outline-none px-4 py-3 rounded-xl font-bold text-slate-800 transition-colors" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-1">Data*</label>
+                                    <input type="date" value={bookDate} onChange={(e)=>setBookDate(e.target.value)} required className="w-full bg-slate-50 border-2 border-slate-200 focus:border-brand-500 outline-none px-4 py-3 rounded-xl font-bold text-slate-800 transition-colors" />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-1">Hora*</label>
+                                    <input type="time" value={bookTime} onChange={(e)=>setBookTime(e.target.value)} required className="w-full bg-slate-50 border-2 border-slate-200 focus:border-brand-500 outline-none px-4 py-3 rounded-xl font-bold text-slate-800 transition-colors" />
+                                </div>
+                            </div>
+                            <button type="submit" className="w-full mt-2 bg-slate-900 text-white font-extrabold text-lg py-4 rounded-xl hover:bg-brand-500 transition-all active:scale-95 shadow-lg flex justify-center gap-2">
+                                Encaminhar Reserva no Zap
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        /* ------------------ GAVETA DO CARRINHO (C/ ENCODEURI) ------------------ */
+        function CartSidebar({ isOpen, onClose, cart, clearCart, updateQuantity }) {
+            const [checkoutStage, setCheckoutStage] = useState('VIEW_CART');
+            const [clientName, setClientName] = useState('');
+            const [orderId, setOrderId] = useState('');
+            const total = cart.reduce((acc, item) => acc + (item.product.price * item.quantity), 0);
+
+            useEffect(() => {
+                if(!isOpen) setTimeout(() => setCheckoutStage('VIEW_CART'), 300);
+            }, [isOpen]);
+
+            const irParaIdentificacao = () => setCheckoutStage('IDENTIFY');
+            
+            const gerarPix = (e) => {
+                e.preventDefault();
+                if(clientName.trim().length < 3) return alert("Preencha seu 1º Nome!");
+                setOrderId(Math.floor(1000 + Math.random() * 9000));
+                setCheckoutStage('PIX');
+            };
+
+            const handleWhatsappCheckout = () => {
+                const horarioCompra = new Date().toLocaleString('pt-BR'); 
+                
+                const cartTextList = cart.map(item => 
+                    `- ${item.quantity}x [COD: ${item.product.id}] ${item.product.name} (R$ ${(item.product.price * item.quantity).toFixed(2)})`
+                ).join("\n"); 
+
+                const baseText = `🐾 *NOVO PEDIDO (PETPLACE)* (ID: #${orderId})\n` +
+                                `🕒 *Data/Plataforma:* ${horarioCompra}\n\n` +
+                                `👤 *Cliente:* ${clientName.toUpperCase()}\n\n` +
+                                `📦 *CARRINHO DE COMPRAS:*\n${cartTextList}\n\n` +
+                                `💰 *Total a pagar via PIX:* R$ ${total.toFixed(2).replace('.', ',')}\n\n` +
+                                `🛒 _Estou enviando o meu pedido, aguardo a chave de pagamento!_`;
+
+                window.open(`https://wa.me/${PHONE_NUMBER}?text=${encodeURIComponent(baseText)}`, "_blank");
+                clearCart();
+                onClose();
+            };
+
+            return (
+                <>
+                    {isOpen && <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[80] animate-[fade-in_0.2s]" onClick={onClose}></div>}
+                    <div className={`fixed top-0 right-0 h-full w-full max-w-[420px] bg-white shadow-2xl z-[90] flex flex-col transition-transform duration-300 ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
+                        <div className="p-5 flex justify-between items-center bg-white border-b relative">
+                            <h2 className="text-xl font-extrabold text-slate-800 tracking-tight">
+                                {checkoutStage === 'VIEW_CART' ? "🛒 Seu Carrinho" : checkoutStage === 'IDENTIFY' ? "👤 Identificação" : "💳 Checkout Final"}
+                            </h2>
+                            <button onClick={onClose} className="text-slate-400 bg-slate-50 p-2 rounded-full font-bold">✕</button>
+                            <div className={`absolute bottom-0 left-0 h-[3px] bg-brand-500 transition-all duration-300 ${checkoutStage === 'VIEW_CART' ? 'w-1/3' : checkoutStage === 'IDENTIFY' ? 'w-2/3' : 'w-full'}`}></div>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto bg-slate-50 p-5">
+                            {checkoutStage === 'VIEW_CART' && (
+                                <div className="h-full flex flex-col">
+                                    {cart.length === 0 ? (
+                                        <div className="flex-1 flex flex-col items-center justify-center text-slate-400 opacity-60">
+                                            <div className="text-6xl mb-4">🛒</div>
+                                            <p className="font-bold text-lg">Carrinho tristemente vazio.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col gap-4">
+                                            {cart.map((item) => (
+                                                <div key={item.product.id} className="flex gap-4 items-center bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+                                                    <img src={item.product.img} alt={item.product.name} className="w-16 h-16 rounded-xl object-cover border" />
+                                                    <div className="flex-1 min-w-0">
+                                                        <h4 className="font-bold text-slate-800 text-sm leading-tight mb-1 truncate">{item.product.name}</h4>
+                                                        <p className="text-brand-600 font-extrabold text-sm">R$ {item.product.price.toFixed(2).replace('.', ',')}</p>
+                                                    </div>
+                                                    <div className="flex items-center gap-1 bg-slate-100 rounded-lg p-1">
+                                                        <button onClick={() => updateQuantity(item.product.id, -1)} className="w-7 h-7 font-bold text-slate-500 hover:bg-white rounded">-</button>
+                                                        <span className="font-bold w-5 text-center text-sm">{item.quantity}</span>
+                                                        <button onClick={() => updateQuantity(item.product.id, 1)} className="w-7 h-7 font-bold text-slate-500 hover:bg-white rounded">+</button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {checkoutStage === 'IDENTIFY' && (
+                                <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 animate-[fade-in_0.3s]">
+                                    <h3 className="font-extrabold text-xl mb-2 text-slate-900">Qual seu nome? 👋</h3>
+                                    <p className="text-slate-500 text-sm mb-6">Identificaremos seu pedido lá na loja física.</p>
+                                    <form onSubmit={gerarPix}>
+                                        <input type="text" autoFocus value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Nome Completo" className="w-full bg-slate-50 border-2 border-slate-200 focus:border-brand-500 outline-none p-4 rounded-xl font-bold text-slate-800 mb-4" />
+                                        <button type="submit" className="w-full bg-slate-900 text-white font-bold py-4 rounded-xl hover:bg-brand-500 transition-colors">Avançar para Pagamento</button>
+                                    </form>
+                                </div>
+                            )}
+
+                            {checkoutStage === 'PIX' && (
+                                <div className="animate-[fade-in_0.3s]">
+                                    <div className="bg-[#009EE3] rounded-t-3xl p-6 text-center text-white relative">
+                                        <div className="inline-block bg-white/20 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest mb-3 border border-white/30">Ambiente Seguro</div>
+                                        <p className="text-white/80 font-medium mb-1 text-sm tracking-wide uppercase">Total via Pix</p>
+                                        <h3 className="text-5xl font-extrabold my-2">R$ {total.toFixed(2).replace('.', ',')}</h3>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-b-3xl shadow-lg text-center border-x border-b border-slate-100">
+                                        <div className="bg-slate-50 text-slate-500 text-xs font-bold px-3 py-1 rounded inline-block mb-4">PEDIDO: #{orderId}</div>
+                                        
+                                        <div className="w-36 h-36 mx-auto relative mb-6">
+                                            <div className="absolute inset-0 bg-gradient-to-tr from-brand-400 to-emerald-400 rounded-xl opacity-20 blur animate-pulse"></div>
+                                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=TESTE_PIX_API" className="w-full h-full object-cover rounded-xl border-4 border-white shadow-sm relative z-10" alt="QR Fake" />
+                                        </div>
+
+                                        <p className="text-slate-600 font-bold mb-4 leading-tight">Mande o comprovante em apenas 1 clique!</p>
+                                        
+                                        <button onClick={handleWhatsappCheckout} className="w-full bg-[#25D366] text-white font-extrabold text-[16px] py-4 rounded-xl shadow-lg hover:bg-[#20b858] hover:scale-105 transition-all text-center">
+                                            Enviar Comprovante (WhatsApp)
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {cart.length > 0 && checkoutStage === 'VIEW_CART' && (
+                            <div className="p-5 bg-white border-t z-10 shadow-[0_-10px_20px_rgba(0,0,0,0.05)]">
+                                <div className="flex justify-between items-center mb-4">
+                                    <span className="text-slate-500 font-bold uppercase tracking-wider text-xs">Total:</span>
+                                    <span className="text-2xl font-extrabold text-brand-600">R$ {total.toFixed(2).replace('.', ',')}</span>
+                                </div>
+                                <button onClick={irParaIdentificacao} className="w-full bg-brand-500 text-white font-extrabold py-4 rounded-xl hover:bg-brand-600 transition-all shadow-[0_5px_15px_rgba(249,115,22,0.4)] active:scale-95">Avançar & Pagar</button>
+                            </div>
+                        )}
+                    </div>
+                </>
+            );
+        }
+
+        /* ========== TELA E CONTEÚDOS INTERATIVOS ========== */
+        function TopBanner() {
+            return (
+                <div className="bg-brand-500 text-white text-xs sm:text-sm font-semibold py-2 px-4 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-6 w-full relative z-20">
+                    <div className="flex items-center gap-2">
+                        <span className="animate-bounce">🔥</span>
+                        <span>OFERTA RELÂMPAGO</span><span className="opacity-50 hidden sm:inline">|</span>
+                        <span>Até 40% OFF em rações premium</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1 font-mono bg-black/20 px-2 py-0.5 rounded shadow-inner">05:35:29</div>
+                        <button className="bg-white text-brand-600 px-4 py-1 rounded-full text-xs font-bold shadow hover:scale-105 transition-all">Aproveitar</button>
+                    </div>
+                </div>
+            )
+        }
+
+        function Navbar({ openCart, openBooking, cartCount }) {
+          return (
+            <div className="bg-white/95 backdrop-blur-md shadow-sm sticky top-0 z-50">
+              <div className="max-w-[1400px] mx-auto px-4 py-4 flex justify-between items-center gap-6">
+                <div className="flex items-center gap-2 cursor-pointer group">
+                    <div className="bg-brand-500 text-white w-10 h-10 rounded-xl flex items-center justify-center text-xl shadow-brand-500/40 shadow-lg group-hover:-rotate-12 transition-transform duration-300">🐾</div>
+                    <span className="font-extrabold text-2xl tracking-tight text-slate-800">Pet<span className="text-brand-500">Place</span></span>
+                </div>
+                
+                <div className="hidden lg:flex w-full max-w-2xl relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+                    <input type="text" placeholder="Buscar produtos, marcas..." className="w-full bg-slate-100 hover:bg-slate-200/60 focus:bg-white focus:shadow-md transition-all border-none outline-none px-12 py-3 rounded-full text-slate-700 font-medium placeholder-slate-400" />
+                </div>
+
+                <div className="flex items-center gap-3 md:gap-5 shrink-0">
+                    <button onClick={openBooking} className="flex flex-col items-center gap-1 group text-slate-500 hover:text-brand-500 transition-colors">
+                        <span className="font-extrabold border-2 border-slate-200 px-4 py-2 rounded-full text-[11px] group-hover:border-brand-500 group-hover:bg-brand-50 transition-colors uppercase tracking-widest shadow-sm">🛁 Agendar Banho</span>
+                    </button>
+                    <button className="text-slate-400 hover:text-brand-500 transition-colors text-2xl hidden md:block">♡</button>
+                    <button className="text-slate-400 hover:text-brand-500 transition-colors text-2xl hidden md:block">👤</button>
+                    
+                    <button onClick={openCart} className="bg-brand-50 hover:bg-brand-100 text-brand-600 transition-colors w-12 h-12 rounded-full relative flex items-center justify-center group border border-brand-200 shadow-sm">
+                        🛒
+                        {cartCount > 0 && <span className="absolute -top-1 -right-1 w-5 h-5 bg-slate-900 rounded-full flex items-center justify-center text-[11px] text-white font-extrabold shadow-md animate-bounce">{cartCount}</span>}
+                    </button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        // HERO com Textos Dinâmicos e Fundo Carrossel
+        function DynamicHero() {
+            const backgroundList = [
+                "url('https://images.unsplash.com/photo-1548199973-03cce0bbc87b?q=80&w=2669&auto=format&fit=crop')",
+                "url('https://images.unsplash.com/photo-1517849845537-4d257902454a?q=80&w=2669&auto=format&fit=crop')",
+                "url('https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?q=80&w=2669&auto=format&fit=crop')"
+            ];
+            const textList = ["ama pets", "quer pagar menos", "exige qualidade", "cuida com carinho"];
+            
+            const [bgIndex, setBgIndex] = useState(0);
+            const [textIndex, setTextIndex] = useState(0);
+
+            useEffect(() => {
+                const bgInterval = setInterval(() => setBgIndex(p => (p + 1) % backgroundList.length), 6000);
+                const textInterval = setInterval(() => setTextIndex(p => (p + 1) % textList.length), 3000);
+                return () => { clearInterval(bgInterval); clearInterval(textInterval); }
+            }, []);
+
+            return (
+                <div className="relative overflow-hidden h-[500px] flex items-center">
+                    {backgroundList.map((bg, idx) => (
+                        <div key={idx} 
+                             className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-1000 ease-in-out ${idx === bgIndex ? 'opacity-100 scale-100' : 'opacity-0 scale-105'}`}
+                             style={{ backgroundImage: bg }}
+                        ></div>
+                    ))}
+                    <div className="absolute inset-0 bg-gradient-to-r from-slate-900/95 via-slate-900/80 to-transparent"></div>
+
+                    <div className="w-full max-w-[1400px] mx-auto px-4 lg:px-8 relative z-10 pt-10">
+                        <div className="inline-flex items-center gap-2 bg-brand-500 text-white font-bold px-4 py-1.5 rounded-full text-xs uppercase tracking-widest shadow-lg mb-6 shadow-brand-500/40">
+                            🐾 Tudo para seu pet
+                        </div>
+                        <h1 className="text-5xl md:text-7xl lg:text-[80px] font-extrabold text-white leading-tight mb-8 drop-shadow-lg">
+                            O melhor para quem <br/>
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-yellow-300 animate-pulse transition-all inline-block min-w-[300px]">
+                                {textList[textIndex]}
+                            </span>
+                        </h1>
+                        <div className="flex flex-wrap gap-3">
+                            {['Ração', 'Brinquedos', 'Coleiras', 'Higiene'].map(cat => (
+                                <button key={cat} className="bg-white/10 backdrop-blur-md border border-white/30 text-white hover:bg-brand-500 hover:border-brand-500 px-8 py-3 rounded-full font-bold text-sm transition-all shadow-lg">
+                                {cat}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )
+        }
+
+        /* ------------------ MATRIZ DE DE 20 PRODUTOS COM ANIMAÇÕES CARTOON (CSS + EMOJIS) ------------------ */
+
+        function CategorizedGrid({ addToCart }) {
+          // Os GIFs da internet quebram fácil (o erro "Content Not Available" do Giphy).
+          // Para resolver com excelência, criei um sistema de HOVER CARTOON.
+          // Quando passa o mouse, a foto some e abre um cenário de cor com uma Animação Digital vetorizada! (100% seguro).
+          const catalog = [
+            // CÃES
+            { id: "D-01", target: "dog", name: "Ração Premium Frango 15kg", price: 219.9, desc: "Ação anti-tártaro e rica em ômega 3.", 
+              img: "https://images.unsplash.com/photo-1589924691995-400dc9ecc119?w=400&q=80", 
+              cartoon: "🐶🥩", anim: "animate-cartoon-bounce", bg: "bg-orange-100" },
+            { id: "D-02", target: "dog", name: "Peitoral Tático Laranja", price: 89.9, desc: "Para cães fortes que puxam muito.", 
+              img: "https://images.unsplash.com/photo-1605336154376-7c3d9fbaddde?w=400&q=80", 
+              cartoon: "🐕🏃‍♂️", anim: "animate-cartoon-wiggle", bg: "bg-blue-100" },
+            { id: "D-03", target: "dog", name: "Casinha Chalé de Inverno", price: 349.9, desc: "Mantém térmico e seguro. Super macia.", 
+              img: "https://images.unsplash.com/photo-1544568100-847a948585b9?w=400&q=80", 
+              cartoon: "🐶💤", anim: "animate-cartoon-sleep", bg: "bg-indigo-100" },
+            { id: "D-04", target: "dog", name: "Bolão de Tênis Gigante", price: 42.0, desc: "Até raças grandes vão cansar de morder.", 
+              img: "https://images.unsplash.com/photo-1576201836106-db1758fd1c97?w=400&q=80", 
+              cartoon: "🎾🐕", anim: "animate-cartoon-spin", bg: "bg-green-100" },
+            { id: "D-05", target: "dog", name: "Ração Ouro Fino Filhotes", price: 175.5, desc: "Vitaminas pro crescimento acelerado.", 
+              img: "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=400&q=80", 
+              cartoon: "🍼🐶", anim: "animate-cartoon-bounce", bg: "bg-yellow-100" },
+            { id: "D-06", target: "dog", name: "Shampoo Açaí Brilho Premium", price: 29.9, desc: "O perfume dura por semanas na pele.", 
+              img: "https://images.unsplash.com/photo-1616790874558-761358d19d65?w=400&q=80", 
+              cartoon: "🧼🐕", anim: "animate-cartoon-float", bg: "bg-purple-100" },
+            { id: "D-07", target: "dog", name: "Escova Removedora de Pelos", price: 38.0, desc: "Pare de recolher pêlo nos móveis.", 
+              img: "https://images.unsplash.com/photo-1555685812-4b943f1cb0eb?w=400&q=80", 
+              cartoon: "🧹🐶", anim: "animate-cartoon-wiggle", bg: "bg-teal-100" },
+            { id: "D-08", target: "dog", name: "Petisco Fígado Seco 100g", price: 24.5, desc: "Recompensa ideal pro treino de faro.", 
+              img: "https://images.unsplash.com/photo-1623387641168-d9803ddd3f35?w=400&q=80", 
+              cartoon: "🥩🤤", anim: "animate-cartoon-bounce", bg: "bg-red-100" },
+            { id: "D-09", target: "dog", name: "Roupinha Puffer Moletom", price: 79.9, desc: "Seu cão blindado nos dias mais frios.", 
+              img: "https://images.unsplash.com/photo-1533514114760-4389f572ae26?w=400&q=80", 
+              cartoon: "🧥🐕", anim: "animate-cartoon-float", bg: "bg-slate-200" },
+            { id: "D-10", target: "dog", name: "Bebedouro Digital Fonte", price: 120.0, desc: "Nunca mais falte água limpa corrente.", 
+              img: "https://images.unsplash.com/photo-1629897143924-118128ee359e?w=400&q=80", 
+              cartoon: "💧🐶", anim: "animate-cartoon-float", bg: "bg-cyan-100" },
+
+            // GATOS
+            { id: "C-01", target: "cat", name: "Areia Sanitária Absorvente", price: 49.9, desc: "Tecnologia OdorBlock, não gruda na pata.", 
+              img: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=400&q=80", 
+              cartoon: "🐈🚽", anim: "animate-cartoon-wiggle", bg: "bg-stone-100" },
+            { id: "C-02", target: "cat", name: "Sachê Frutos do Mar Cx 12u", price: 44.9, desc: "Gatos exigentes imploram por essa refeição.", 
+              img: "https://images.unsplash.com/photo-1574158622602-c285e050cbfb?w=400&q=80", 
+              cartoon: "😻🐟", anim: "animate-cartoon-bounce", bg: "bg-orange-100" },
+            { id: "C-03", target: "cat", name: "Arranhador Torre Castelo", price: 299.9, desc: "A diversão infinita e refúgio natural.", 
+              img: "https://images.unsplash.com/photo-1543852786-1cf6624b9987?w=400&q=80", 
+              cartoon: "🐈🗼", anim: "animate-cartoon-wiggle", bg: "bg-amber-100" },
+            { id: "C-04", target: "cat", name: "Ração Mix Gatos Castrados", price: 189.9, desc: "Rica em Taurina pro canal urinário saudável.", 
+              img: "https://images.unsplash.com/photo-1555685812-4b943f1cb0eb?w=400&q=80", 
+              cartoon: "😺🍗", anim: "animate-cartoon-bounce", bg: "bg-rose-100" },
+            { id: "C-05", target: "cat", name: "Varinha Cativante Peixe", price: 18.5, desc: "Perfeita para desgastar aquela energia.", 
+              img: "https://images.unsplash.com/photo-1513360371669-4adf3dd7dff8?w=400&q=80", 
+              cartoon: "🎣🐈", anim: "animate-cartoon-wiggle", bg: "bg-sky-100" },
+            { id: "C-06", target: "cat", name: "Fonte de Água Cascada", price: 160.0, desc: "Água em movimento atrai felinos sedentos.", 
+              img: "https://images.unsplash.com/photo-1548247416-ec66f4900b2e?w=400&q=80", 
+              cartoon: "⛲🐈", anim: "animate-cartoon-float", bg: "bg-blue-100" },
+            { id: "C-07", target: "cat", name: "Pente Duplo Anti-Stress", price: 22.0, desc: "Eles aceitam escovação como carinho.", 
+              img: "https://images.unsplash.com/photo-1511044568932-338cba0ad803?w=400&q=80", 
+              cartoon: "🦋🐈", anim: "animate-cartoon-wiggle", bg: "bg-fuchsia-100" },
+            { id: "C-08", target: "cat", name: "Caminha Janela de Ventosa", price: 145.0, desc: "O local que os gatos mais adoram na casa.", 
+              img: "https://images.unsplash.com/photo-1513245543132-31f507417b26?w=400&q=80", 
+              cartoon: "☁️🐈💤", anim: "animate-cartoon-sleep", bg: "bg-slate-200" },
+            { id: "C-09", target: "cat", name: "Pasta Anti Bolas de Pelo", price: 65.0, desc: "Expulsa o pêlo engolido nas lavagens.", 
+              img: "https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=400&q=80", 
+              cartoon: "🐱🌿", anim: "animate-cartoon-bounce", bg: "bg-lime-100" },
+            { id: "C-10", target: "cat", name: "Ratinho Eletrônico Corre", price: 95.0, desc: "Instinto de caçador elétrico interativo.", 
+              img: "https://images.unsplash.com/photo-1606425271394-c3ca9aa1fc06?w=400&q=80", 
+              cartoon: "🐁🐈", anim: "animate-cartoon-wiggle", bg: "bg-zinc-100" }
+          ];
+
+          // Função local para criar os Cards Animados (O Hover de Cartoon Vector)
+          // Isso resolve pra sempre o erro irritante de `Not Available` dos GIFs hospedados
+          const InteractiveProductCard = ({ product }) => {
+              const [isHovered, setIsHovered] = useState(false);
+
+              return (
+                  <div 
+                     onMouseEnter={() => setIsHovered(true)} 
+                     onMouseLeave={() => setIsHovered(false)}
+                     className="group bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-[0_20px_40px_rgba(249,115,22,0.15)] transition-all duration-300 border border-brand-100/50 flex flex-col relative cursor-pointer"
+                     onClick={() => addToCart(product)}
+                  >
+                      {/* O Mágico truque de UI Cartoon que nunca sai do ar */}
+                      <div className="aspect-[4/3] bg-brand-50 relative overflow-hidden">
+                          {/* Imagem Padrão (Diminui o brilho e zoom no hover) */}
+                          <img src={product.img} className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${isHovered ? 'opacity-20 scale-125 blur-sm' : 'opacity-100 scale-100 blur-0'}`} alt="Static photo"/>
+                          
+                          {/* O Vector/Cartoon Animado Puxado via CSS que entra em cena */}
+                          {isHovered && (
+                              <div className={`absolute inset-0 ${product.bg} bg-opacity-80 backdrop-blur-sm flex flex-col items-center justify-center p-4 animate-[fade-in_0.3s_ease-out] z-10`}>
+                                 <span className={`text-[70px] drop-shadow-xl ${product.anim}`}>
+                                     {product.cartoon}
+                                 </span>
+                                 <span className="font-extrabold text-slate-800 text-xs mt-3 bg-white/80 px-4 py-1.5 rounded-full uppercase tracking-wider backdrop-blur shadow-sm border border-white">Ver Ação Dinâmica</span>
+                              </div>
+                          )}
+                          
+                          <div className="absolute top-4 right-4 bg-white/90 backdrop-blur pb-[1px] px-3 rounded-full text-xs font-bold text-slate-500 border border-slate-100 shadow-sm z-20">
+                             {product.id}
+                          </div>
+                      </div>
+                      
+                      <div className="p-6 flex flex-col flex-grow bg-white z-20 transition-colors group-hover:bg-brand-50/10">
+                          <h3 className="font-extrabold text-[16px] text-slate-800 mb-2 leading-tight group-hover:text-brand-600 transition-colors line-clamp-2">{product.name}</h3>
+                          <p className="text-slate-500 text-xs mb-6 line-clamp-2 leading-relaxed flex-grow">{product.desc}</p>
+                          <div className="mt-auto flex justify-between items-center">
+                              <div className="flex flex-col">
+                                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest leading-none mb-1">Preço Atual</span>
+                                  <span className="font-extrabold text-slate-900 text-[22px] tracking-tight leading-none">
+                                      <span className="text-sm font-bold mr-0.5">R$</span>{product.price.toFixed(2).replace('.', ',')}
+                                  </span>
+                              </div>
+                              <button 
+                                onClick={(e) => { e.stopPropagation(); addToCart(product); }} 
+                                className="w-12 h-12 bg-white text-brand-500 border-2 border-brand-200 rounded-2xl hover:bg-brand-500 hover:text-white hover:border-brand-500 hover:-rotate-6 shadow-sm hover:shadow-brand-500/40 transition-all flex items-center justify-center font-bold text-xl active:scale-90"
+                                title="Adicionar ao Carrinho"
+                              >
+                                  +
+                              </button>
+                          </div>
+                      </div>
+                  </div>
+              );
+          }
+
+          const Cães = catalog.filter(p => p.target === 'dog');
+          const Gatos = catalog.filter(p => p.target === 'cat');
+
+          return (
+            <div className="bg-slate-50 relative z-10 -mt-6 pt-16 pb-20 rounded-t-[40px] shadow-[0_-20px_40px_rgba(0,0,0,0.05)]">
+                {/* SETOR DOS CACHORROS */}
+                <section className="mb-24">
+                  <div className="max-w-[1400px] mx-auto px-4 lg:px-8">
+                    <div className="flex items-center gap-4 mb-8">
+                        <div className="w-12 h-12 bg-brand-100 rounded-full flex items-center justify-center text-3xl shadow-inner shadow-brand-500/20">🐶</div>
+                        <div>
+                           <h2 className="text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">O Paraíso dos Cães</h2>
+                           <p className="text-slate-500 font-medium mt-1">Produtos que geram abanos de rabos imediatos.</p>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                        {Cães.map(p => <InteractiveProductCard key={p.id} product={p} />)}
+                    </div>
+                  </div>
+                </section>
+
+                {/* SETOR DOS GATOS */}
+                <section>
+                  <div className="max-w-[1400px] mx-auto px-4 lg:px-8">
+                    <div className="flex items-center gap-4 mb-8">
+                        <div className="w-12 h-12 bg-indigo-100 rounded-full flex items-center justify-center text-3xl shadow-inner shadow-indigo-500/20">🐱</div>
+                        <div>
+                            <h2 className="text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">O Império Felino</h2>
+                            <p className="text-slate-500 font-medium mt-1">Conforto sofisticado para o dono da casa.</p>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
+                        {Gatos.map(p => <InteractiveProductCard key={p.id} product={p} />)}
+                    </div>
+                  </div>
+                </section>
+            </div>
+          );
+        }
+
+        /* ========== ROOT GESTÃO ========== */
+        function App() {
+          const [cart, setCart] = useState([]);
+          const [isCartOpen, setIsCartOpen] = useState(false);
+          const [isBookingOpen, setIsBookingOpen] = useState(false); 
+          const [toastInfo, setToastInfo] = useState({ message: '', isVisible: false });
+          let timer;
+
+          const showToast = (msg) => {
+              if(timer) clearTimeout(timer);
+              setToastInfo({ message: msg, isVisible: true });
+              timer = setTimeout(() => setToastInfo(prev => ({ ...prev, isVisible: false })), 3000);
+          };
+
+          const addToCart = (product) => {
+              setCart(prev => {
+                  const x = prev.find(i => i.product.id === product.id);
+                  if (x) return prev.map(i => i.product.id === product.id ? { ...i, quantity: i.quantity + 1 } : i);
+                  return [...prev, { product, quantity: 1 }];
+              });
+              showToast("Incrível! No pacote!");
+          };
+
+          const updateQuantity = (id, d) => setCart(p => p.map(i => i.product.id === id ? { ...i, quantity: i.quantity + d } : i).filter(i => i.quantity > 0));
+
+          return (
+            <React.Fragment>
+              <Toast message={toastInfo.message} isVisible={toastInfo.isVisible} />
+              <BookingModal isOpen={isBookingOpen} onClose={() => setIsBookingOpen(false)} />
+              <CartSidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} updateQuantity={updateQuantity} clearCart={()=>setCart([])}/>
+
+              <TopBanner />
+              <Navbar openCart={() => setIsCartOpen(true)} openBooking={() => setIsBookingOpen(true)} cartCount={cart.reduce((a, b) => a + b.quantity, 0)} />
+              <DynamicHero />
+              <CategorizedGrid addToCart={addToCart} />
+            </React.Fragment>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
